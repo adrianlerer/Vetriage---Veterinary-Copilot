@@ -9,7 +9,6 @@ import {
   Brain,
   ArrowRight,
   CheckCircle2,
-  ExternalLink,
   Database,
   FlaskConical,
 } from 'lucide-react'
@@ -114,14 +113,6 @@ export default function LandingPage() {
             >
               Probar Vetriage <ArrowRight className="h-5 w-5" />
             </Link>
-            <a
-              href="https://github.com/adrianlerer/Vetriage---Veterinary-Copilot"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/50 px-8 py-4 text-base font-semibold text-slate-300 transition-all hover:border-slate-600 hover:bg-slate-800 hover:text-white"
-            >
-              Ver en GitHub <ExternalLink className="h-4 w-4" />
-            </a>
           </div>
         </div>
       </section>
@@ -234,14 +225,6 @@ export default function LandingPage() {
             Vetriage — Copiloto Veterinario con IA
           </div>
           <div className="flex items-center gap-6 text-sm text-slate-500">
-            <a
-              href="https://github.com/adrianlerer/Vetriage---Veterinary-Copilot"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="transition-colors hover:text-slate-300"
-            >
-              GitHub
-            </a>
             <span>IntegridAI</span>
           </div>
         </div>
