@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Settings as SettingsIcon, Server, Check, X, Loader2, Moon, Sun } from 'lucide-react'
+import { Settings as SettingsIcon, Server, Check, X, Loader2, Moon, Sun, ShieldCheck } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { api } from '../api/client'
 
@@ -117,7 +117,10 @@ export default function Settings() {
 
       {/* About */}
       <div className="glass-card p-6">
-        <h2 className="font-semibold mb-2">Acerca de Vetriage</h2>
+        <h2 className="font-semibold mb-2 flex items-center gap-2">
+          <ShieldCheck className="w-5 h-5 text-brand-600" />
+          Acerca de Vetriage
+        </h2>
         <p className="text-sm text-slate-500 dark:text-slate-400">
           Versión 1.0.0 · Copiloto veterinario con IA basado en evidencia científica.
           Powered by RAG sobre +35M papers de PubMed, OpenRouter y búsqueda vectorial FAISS.

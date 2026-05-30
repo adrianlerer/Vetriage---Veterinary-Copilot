@@ -7,7 +7,7 @@
  * La API key se mantiene segura del lado del servidor.
  */
 
-import type { VercelRequest, VercelResponse } from '@vercel/node'
+import type { VercelRequest, VercelResponse } from './vercel-types'
 
 // ── Types ─────────────────────────────────────────────────
 
@@ -80,13 +80,34 @@ interface DiagnosisResult {
 interface LLMConfig {
   url: string
   key: string
-  provider: 'openrouter' | 'groq' | 'google'
+  provider: 'ai-gateway' | 'openrouter' | 'groq' | 'google'
   model?: string
   models?: string[]
 }
 
 function getLLMConfig(): LLMConfig | null {
-  // Try providers in order of preference
+  const configuredModels = process.env.VETRIAGE_MODEL_CASCADE
+    ?.split(',')
+    .map((m) => m.trim())
+    .filter(Boolean)
+
+  // Prefer Vercel AI Gateway in production: one key, provider observability, cost sorting.
+  if (process.env.AI_GATEWAY_API_KEY) {
+    return {
+      url: 'https://ai-gateway.vercel.sh/v1/chat/completions',
+      key: process.env.AI_GATEWAY_API_KEY,
+      models: configuredModels && configuredModels.length > 0
+        ? configuredModels
+        : [
+            'google/gemini-2.5-flash-lite',
+            'openai/gpt-4.1-mini',
+            'anthropic/claude-haiku-4.5',
+          ],
+      provider: 'ai-gateway',
+    }
+  }
+
+  // Fallback providers for local/dev or legacy deployments.
   if (process.env.OPENROUTER_API_KEY) {
     return {
       url: 'https://openrouter.ai/api/v1/chat/completions',
@@ -283,6 +304,9 @@ async function callLLM(config: LLMConfig, userMessage: string): Promise<string> 
     headers['HTTP-Referer'] = 'https://vetriage.vercel.app'
     headers['X-Title'] = 'VetrIAge Veterinary Copilot'
   }
+  if (config.provider === 'ai-gateway') {
+    headers['X-Title'] = 'VetrIAge Veterinary Copilot'
+  }
 
   // For OpenRouter: try multiple models with fallback on rate limit
   const modelsToTry = config.models && config.models.length > 0
@@ -303,7 +327,8 @@ async function callLLM(config: LLMConfig, userMessage: string): Promise<string> 
         ],
         temperature: 0.3,
         max_tokens: 1500,
-        response_format: { type: 'json_object' },
+        response_format: config.provider === 'ai-gateway' ? { type: 'json' } : { type: 'json_object' },
+        ...(config.provider === 'ai-gateway' ? { provider: { sort: 'cost' } } : {}),
       }),
     })
 
@@ -543,6 +568,27 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const clinicalCase: ClinicalCaseInput = req.body
     if (!clinicalCase?.chiefComplaint || !clinicalCase?.species) {
       return res.status(400).json({ error: 'Se requiere especie y motivo de consulta.' })
+    }
+
+    const approximateInputChars = JSON.stringify(clinicalCase).length
+    const maxInputChars = Number(process.env.VETRIAGE_MAX_INPUT_CHARS || 12000)
+    if (approximateInputChars > maxInputChars) {
+      return res.status(413).json({
+        error: `El caso supera el limite de contexto (${maxInputChars} caracteres). Resuma historia/adjuntos antes de llamar IA.`,
+      })
+    }
+
+    const hasClinicalAnchor = Boolean(
+      clinicalCase.duration ||
+      clinicalCase.physicalExam ||
+      clinicalCase.vitalSigns ||
+      (clinicalCase.symptoms && clinicalCase.symptoms.length > 0) ||
+      (clinicalCase.labResults && clinicalCase.labResults.length > 0)
+    )
+    if (!hasClinicalAnchor) {
+      return res.status(400).json({
+        error: 'Agregue al menos duracion, sintomas, examen fisico, signos vitales o laboratorio antes de analizar.',
+      })
     }
 
     const config = getLLMConfig()

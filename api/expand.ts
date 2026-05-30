@@ -5,7 +5,7 @@
  * Estilo Karpathy: profundidad técnica, evidencia, dosis precisas.
  */
 
-import type { VercelRequest, VercelResponse } from '@vercel/node'
+import type { VercelRequest, VercelResponse } from './vercel-types'
 
 // ── Types ─────────────────────────────────────────────────
 

@@ -14,7 +14,7 @@ export const useStore = create<AppState>()(
       caseHistory: [],
       isLoading: false,
       error: null,
-      sidebarOpen: true,
+      sidebarOpen: false,
 
       setSettings: (s) =>
         set((state) => ({ settings: { ...state.settings, ...s } })),

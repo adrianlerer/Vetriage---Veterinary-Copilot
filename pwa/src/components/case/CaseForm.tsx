@@ -5,6 +5,7 @@ import SymptomInput from './SymptomInput';
 import VitalsForm from './VitalsForm';
 import LabResultsForm from './LabResultsForm';
 import { FileUpload, type UploadedFile } from './FileUpload';
+import { evaluateReadiness, intakeTemplates } from '../../utils/clinical-readiness';
 
 interface CaseFormProps {
   onSubmit: (c: ClinicalCase) => void;
@@ -51,8 +52,38 @@ const CaseForm: React.FC<CaseFormProps> = ({ onSubmit, isLoading = false }) => {
   const [currentMedications, setCurrentMedications] = useState<string[]>([]);
   const [history, setHistory] = useState('');
 
+  const draftCase: Partial<ClinicalCase> = {
+    species,
+    patientName,
+    breed,
+    age,
+    sex,
+    weight: vitalSigns.weight ?? 0,
+    chiefComplaint,
+    symptoms,
+    duration,
+    history,
+    vitalSigns,
+    labResults,
+    currentMedications,
+    physicalExam,
+  };
+  const readiness = evaluateReadiness(draftCase);
+
   const next = () => setStep((s) => Math.min(s + 1, TOTAL_STEPS));
   const prev = () => setStep((s) => Math.max(s - 1, 1));
+
+  const applyTemplate = (templateId: string) => {
+    const template = intakeTemplates.find((t) => t.id === templateId);
+    if (!template) return;
+    setSpecies(template.species);
+    setChiefComplaint(template.chiefComplaint);
+    setSymptoms(template.symptoms);
+    setDuration(template.duration);
+    setPhysicalExam(template.physicalExam);
+    setHistory(template.history);
+    setStep(2);
+  };
 
   const handleSubmit = () => {
     // Convert uploaded files to attachments format
@@ -148,6 +179,57 @@ const CaseForm: React.FC<CaseFormProps> = ({ onSubmit, isLoading = false }) => {
       className="space-y-6"
     >
       <StepIndicator />
+
+      <div className="grid gap-3 lg:grid-cols-[1.2fr_0.8fr]">
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">Ingreso rapido</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Plantillas editables para consultas frecuentes.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {intakeTemplates.map((template) => (
+              <button
+                key={template.id}
+                type="button"
+                onClick={() => applyTemplate(template.id)}
+                className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 dark:border-slate-700 dark:text-slate-200 dark:hover:border-brand-700 dark:hover:bg-brand-900/20"
+              >
+                {template.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">{readiness.label}</p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                Calidad de datos para una respuesta proporcional y segura.
+              </p>
+            </div>
+            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+              readiness.tier === 'ready'
+                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300'
+                : readiness.tier === 'usable'
+                  ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
+                  : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'
+            }`}>
+              {readiness.score}%
+            </span>
+          </div>
+          {readiness.missing.length > 0 && (
+            <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+              Falta: {readiness.missing.slice(0, 4).join(', ')}
+              {readiness.missing.length > 4 ? '...' : ''}
+            </p>
+          )}
+        </div>
+      </div>
 
       {/* ── Step 1: Paciente ── */}
       {step === 1 && (
@@ -326,7 +408,7 @@ const CaseForm: React.FC<CaseFormProps> = ({ onSubmit, isLoading = false }) => {
             Siguiente
           </button>
         ) : (
-          <button type="submit" className="btn-primary" disabled={isLoading}>
+          <button type="submit" className="btn-primary" disabled={isLoading || readiness.tier === 'thin'}>
             {isLoading ? 'Analizando...' : 'Enviar Diagn\u00F3stico'}
           </button>
         )}

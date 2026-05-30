@@ -214,8 +214,8 @@ export default function LandingPage() {
             Probá Vetriage ahora
           </h2>
           <p className="mx-auto mb-8 max-w-lg text-slate-400">
-            Sin registro. Sin costo. Accedé al copiloto veterinario y consultá la base científica
-            más grande del mundo.
+            Accedé al copiloto veterinario, analizá casos y consultá evidencia científica desde
+            una experiencia SaaS simple e instalable.
           </p>
           <Link
             to="/app"

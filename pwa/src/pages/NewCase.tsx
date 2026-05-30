@@ -5,6 +5,7 @@ import { useStore } from '../store/useStore'
 import { diagnoseLocal } from '../api/diagnose-local'
 import type { ClinicalCase } from '../types'
 import { AlertTriangle, Loader2 } from 'lucide-react'
+import { evaluateReadiness } from '../utils/clinical-readiness'
 
 export default function NewCase() {
   const navigate = useNavigate()
@@ -13,6 +14,14 @@ export default function NewCase() {
   const [error, setLocalError] = useState<string | null>(null)
 
   const handleSubmit = async (clinicalCase: ClinicalCase) => {
+    const readiness = evaluateReadiness(clinicalCase)
+    if (readiness.tier === 'thin') {
+      const msg = `Faltan datos minimos para una respuesta segura: ${readiness.missing.slice(0, 4).join(', ')}.`
+      setLocalError(msg)
+      setError(msg)
+      return
+    }
+
     setLoading(true)
     setLocalError(null)
     setCurrentCase(clinicalCase)
@@ -39,14 +48,13 @@ export default function NewCase() {
             <Loader2 className="w-12 h-12 text-brand-500 animate-spin mx-auto mb-4" />
             <h3 className="text-lg font-semibold mb-2">Analizando caso clínico...</h3>
             <p className="text-sm text-slate-500 dark:text-slate-400">
-              Buscando evidencia en +35M papers científicos, generando diagnósticos diferenciales y
-              verificando seguridad farmacológica.
+              Generando una respuesta proporcional al caso, con alertas farmacologicas y evidencia.
             </p>
             <div className="mt-4 space-y-2">
-              <ProgressStep label="Expandiendo consulta PubMed" done />
-              <ProgressStep label="Buscando literatura científica" done />
+              <ProgressStep label="Validando datos clinicos" done />
+              <ProgressStep label="Aplicando guardrails clinicos" done />
               <ProgressStep label="Analizando con IA" />
-              <ProgressStep label="Verificando seguridad" pending />
+              <ProgressStep label="Anexando literatura relevante" pending />
             </div>
           </div>
         </div>
